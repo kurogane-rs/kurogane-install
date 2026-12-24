@@ -126,7 +126,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends musl-tools
-          # musl-gcc does not see the kernel headers OpenSSL includes; expose them.
+          # musl-gcc does not see the kernel headers C dependencies may include; expose them.
           arch="$(uname -m)"
           for d in linux asm-generic; do sudo ln -sfn "/usr/include/$d" "/usr/include/$arch-linux-musl/$d"; done
           sudo ln -sfn "/usr/include/$arch-linux-gnu/asm" "/usr/include/$arch-linux-musl/asm"
@@ -154,17 +154,9 @@ jobs:
       - name: Build
         env:
           RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
-        # git2/vendored-openssl statically links OpenSSL on Unix (a no-op on Windows), so the
-        # binaries do not need the build machine's libssl. Enabled here rather than in kurogane;
-        # openssl-src is then not in kurogane's Cargo.lock, so each release takes the newest
-        # OpenSSL 3.x and records it below.
-        run: |
-          cargo build -p kurogane-cli --release --locked --target "$TARGET" --features git2/vendored-openssl
-          if [ "$RUNNER_OS" != Windows ]; then
-            ssl="$(cargo tree -p kurogane-cli --locked --target "$TARGET" --features git2/vendored-openssl \
-              -i openssl-src --depth 0 | head -n 1)"
-            echo "$TARGET: $ssl" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          # Builds liblzma in. Without it a Mac with Homebrew's xz links that copy.
+          LZMA_API_STATIC: '1'
+        run: cargo build -p kurogane-cli --release --locked --target "$TARGET"
 
       - name: Check the binary
         run: |
@@ -276,7 +268,7 @@ jobs:
           "$HOME/.kurogane/bin/kurogane" --version | grep -x "kurogane $VERSION"
           env -i HOME="$HOME" PATH=/usr/bin:/bin sh -c '. "$HOME/.profile"; kurogane --version'
 
-      - name: Template clone over HTTPS (vendored OpenSSL, CA discovery)
+      - name: Template clone over HTTPS with the installed git
         run: |
           cd "$RUNNER_TEMP"
           "$HOME/.kurogane/bin/kurogane" new minimal --name smoke --language typescript --yes --ci
