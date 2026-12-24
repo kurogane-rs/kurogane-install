@@ -203,6 +203,9 @@ function Install-Kurogane {
     Write-Host 'Create your first app:'
     Write-Styled '    kurogane new --name my-app' Cyan
     Write-Styled '    cd my-app' Cyan
+    Write-Styled '    npm --prefix frontend install' Cyan
+    Write-Styled '    npm --prefix frontend run dev' Cyan
+    Write-Host 'Then run the app from another terminal in my-app:'
     Write-Styled '    kurogane dev' Cyan
 }
 

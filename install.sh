@@ -274,6 +274,9 @@ summary() {
     printf '\n%s\n' "Create your first app:" >&2
     cmd "kurogane new --name my-app"
     cmd "cd my-app"
+    cmd "npm --prefix frontend install"
+    cmd "npm --prefix frontend run dev"
+    printf '%s\n' "Then run the app from another terminal in my-app:" >&2
     cmd "kurogane dev"
 }
 
